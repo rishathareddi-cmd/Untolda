@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  displayName  String
+  createdAt    DateTime  @default(now())
+  stories      Story[]
+  responses    StoryResponse[]
+  reports      Report[]
+}
+
+model Story {
+  id           String           @id @default(uuid())
+  authorId     String
+  author       User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title        String
+  content      String
+  category     String
+  identityMode IdentityMode     @default(ANONYMOUS)
+  visibility   StoryVisibility  @default(DRAFT)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  responses    StoryResponse[]
+
+  @@index([visibility, createdAt])
+  @@index([category, visibility])
+  @@index([authorId])
+}
+
+model StoryResponse {
+  id        String   @id @default(uuid())
+  storyId   String
+  userId    String
+  kind      String
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, userId])
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  storyId   String
+  reporterId String
+  reason    String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+  reporter  User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+enum IdentityMode {
+  ANONYMOUS
+  DISPLAY_NAME
+}
+
+enum StoryVisibility {
+  PUBLIC
+  DRAFT
+}
